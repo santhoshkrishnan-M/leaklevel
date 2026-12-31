@@ -490,6 +490,18 @@ def audit_log(u: Admin, request: Request):
     return {"damaged": damaged, "entries": db.rows("SELECT id,time,actor,action,target,ip FROM audit ORDER BY id DESC LIMIT 300")}
 
 
+@router.get("/audit/export")
+def export_audit(u: Admin):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["id", "time_utc", "actor", "action", "target", "ip"])
+    for e in db.rows("SELECT id,time,actor,action,target,ip FROM audit ORDER BY id DESC LIMIT 1000"):
+        ts = datetime.fromtimestamp(e["time"], tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        w.writerow([_csv_cell(x) for x in (e["id"], ts, e["actor"], e["action"], e["target"], e["ip"])])
+    return Response(content=buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="leaklevel-audit.csv"'})
+
+
 @router.get("/health")
 def health():
     db.one("SELECT 1 x")
