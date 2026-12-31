@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>LeakLevel settings</title><link rel="stylesheet" href="options.css"></head><body>
+<h1>LeakLevel settings</h1><p>Text you paste into supported AI tools is sent to your company's LeakLevel server, labelled, then discarded. Opening one of those tools is counted for your team, without your name.</p>
+<form><label for="server">Server address</label><input id="server" value="http://localhost:8000" required>
+<label for="key">API key</label><input id="key" type="password" autocomplete="off" placeholder="Create one under Access" required>
+<label for="team">Team</label><input id="team" value="Sales" maxlength="60" required>
+<label for="account">Your accounts on AI tools</label><select id="account"><option value="personal">Personal</option><option value="business">Business</option></select>
+<button>Save settings</button><p id="status" role="status"></p></form><script src="options.js"></script></body></html>

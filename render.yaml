@@ -1,0 +1,14 @@
+# Deploys to render.com. Render asks for the values marked sync: false.
+# Without a paid disk, data resets on each restart.
+services:
+  - type: web
+    name: leaklevel
+    runtime: docker
+    plan: free
+    envVars:
+      - {key: APP_ENV, value: production}
+      - {key: SECRET_KEY, generateValue: true}
+      - {key: NEBIUS_API_KEY, sync: false}
+      - {key: TAVILY_API_KEY, sync: false}
+      - {key: ADMIN_EMAIL, sync: false}
+      - {key: ADMIN_PASSWORD, sync: false}

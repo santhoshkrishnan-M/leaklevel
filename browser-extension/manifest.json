@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "LeakLevel",
+  "version": "1.0",
+  "description": "Checks text pasted into AI tools with your company's LeakLevel server.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {"service_worker": "background.js"},
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "action": {"default_title": "LeakLevel settings"},
+  "content_scripts": [{
+    "matches": ["https://chatgpt.com/*", "https://claude.ai/*", "https://gemini.google.com/*", "https://chat.deepseek.com/*", "https://www.perplexity.ai/*", "https://copilot.microsoft.com/*", "https://grok.com/*", "https://chat.mistral.ai/*"],
+    "js": ["paste.js"], "run_at": "document_start"
+  }]
+}
