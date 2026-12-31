@@ -21,7 +21,7 @@ Nothing is preloaded. Events arrive live, policies are looked up live, and tools
 You need Python 3.11 or newer.
 
 ```
-python -m pip install --require-hashes -r requirements.txt
+python -m pip install --require-hashes -r requirements.tx
 python manage.py setup
 python manage.py check
 python -m uvicorn app.main:app
