@@ -1,5 +1,6 @@
 """All API routes. Every route states the role it needs."""
-import base64, json, re, secrets, time, uuid
+import base64, csv, io, json, re, secrets, time, uuid
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 import segno
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -230,6 +231,24 @@ def events(u: Viewer):
             shown.append({**e, "labels": names(json.loads(e["labels"]))})
     return {"events": shown, "no_action": quiet, "waiting": waiting, "simulation": simulate.status(),
             "unapproved": sum(t["status"] == "not approved" for t in discovery.in_use())}
+
+
+def _csv_cell(v):
+    s = "" if v is None else str(v)
+    return "'" + s if s.startswith(("=", "+", "-", "@", "\t", "\r")) else s
+
+
+@router.get("/events/export")
+def export_events(u: Viewer):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["id", "received_utc", "source", "team", "tool", "account", "rating", "labels", "resolution", "resolved_by"])
+    for e in db.rows("SELECT id,received,source,team,tool,account,rating,labels,resolution,resolved_by FROM events WHERE COALESCE(rating,'')!='Ignore' ORDER BY received DESC LIMIT 1000"):
+        ts = datetime.fromtimestamp(e["received"], tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lbls = "; ".join(f"{l['name']} ({l['count']})" for l in names(json.loads(e["labels"])))
+        w.writerow([_csv_cell(x) for x in (e["id"], ts, e["source"], e["team"], e["tool"], e["account"], e["rating"] or "Pending", lbls, e["resolution"] or "", e["resolved_by"] or "")])
+    return Response(content=buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="leaklevel-events.csv"'})
 
 
 def get_event(event_id):

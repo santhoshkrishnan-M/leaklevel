@@ -2,7 +2,7 @@ import json, time
 import pytest
 from fastapi.routing import APIRoute
 from app import audit, db, discovery, gateway, main, rating, security, simulate
-from app.api import router
+from app.api import _csv_cell, router
 from app.config import Settings
 from app.labeler import LABELS, label, top
 from tests import samples, stub
@@ -103,7 +103,10 @@ def test_errors_do_not_repeat_input(login):
 
 @pytest.mark.parametrize("text,want", [
     ("password: hunter2222", "access_key"), ("postgres://app:s3cretpw@db/x", "access_key"),
-    ("stripe sk_test_51ExampleKeyValue1234", "access_key"), ("card 4111 1111 1111 1111", "payment_card"),
+    ("stripe sk_test_51ExampleKeyValue1234", "access_key"), ("hf_ExampleHuggingFaceToken123456", "access_key"),
+    ("glpat-ExampleGitLabToken12345", "access_key"), ("npm_ExampleNpmToken1234567890", "access_key"),
+    ("pypi-ExamplePyPiToken1234567890", "access_key"), ("SG.ExampleSendGridPart1.ExampleSendGridPart2", "access_key"),
+    ("card 4111 1111 1111 1111", "payment_card"),
     ("PAN ABCPE1234F", "government_id"), ("Q3 revenue was $4,200,000", "company_financials"), ("Call +91 98765 43210", "contact_details"),
     ("AKIA\u200bIOSFODNN7EXAMPLE", "access_key"), ("Write a performance review template", None), ("How do I reset my password?", None),
     ("The year 2026 has 365 days", None)])
@@ -128,7 +131,7 @@ def test_every_route_is_protected(server):
             if (m, r.path) not in PUBLIC:
                 checked += 1
                 assert server.request(m, r.path.replace("{event_id}", "0" * 32).replace("{user_id}", "1").replace("{key_id}", "1"), json={}).status_code == 401, r.path
-    assert checked == 31          # update this when you add a route
+    assert checked == 32          # update this when you add a route
     assert server.post("/api/v1/events", json={}, headers={"Authorization": "Bearer llk_wrong"}).status_code == 401
 
 
@@ -344,3 +347,15 @@ def test_visits_are_counted_by_team(login, server):
         assert server.post("/api/v1/visits", json={"team": "Sales", "tool": "Grok", "account": "personal"}, headers={"Authorization": f"Bearer {key}"}).status_code == 202
     t = discovery.in_use()[0]
     assert (t["tool"], t["visits"], t["teams"], t["status"]) == ("Grok", 2, ["Sales"], "not approved")
+
+
+def test_export_csv(login):
+    c = login("analyst")
+    add(c, "Five picnic subject lines please")
+    e = add(c, "key AKIAIOSFODNN7EXAMPLE")
+    r = c.get("/api/events/export")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    lines = r.text.strip().splitlines()
+    assert len(lines) == 2 and lines[0].startswith("id,received_utc,source,team,tool,account,rating,labels,resolution,resolved_by")
+    assert e["id"] in lines[1] and "AKIAIOSFODNN7EXAMPLE" not in r.text
+    assert _csv_cell("=CMD()") == "'=CMD()" and _csv_cell("Sales") == "Sales"

@@ -19,6 +19,7 @@ ORDER = {"none": 0, "medium": 1, "high": 2, "critical": 3}
 # Repeats are capped so that hostile input can't make matching slow.
 KEYS = [re.compile(p) for p in (
     r"\bA(?:KIA|SIA)[0-9A-Z]{16}\b", r"\bsk-[A-Za-z0-9_-]{16,200}", r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,200}\b", r"\bgh[pousr]_[A-Za-z0-9]{20,255}", r"\bgithub_pat_\w{20,255}",
+    r"\bglpat-[A-Za-z0-9_-]{20,100}\b", r"\bhf_[A-Za-z0-9]{20,100}\b", r"\bnpm_[A-Za-z0-9]{20,100}\b", r"\bpypi-[A-Za-z0-9_-]{20,200}\b", r"\bSG\.[A-Za-z0-9_-]{16,100}\.[A-Za-z0-9_-]{16,100}\b",
     r"\btvly-[A-Za-z0-9_-]{12,100}", r"\bAIza[\w-]{35}", r"\bxox[abprs]-[\w-]{10,200}", r"\bllk_[\w-]{20,100}",
     r"\beyJ[\w-]{10,2000}\.eyJ[\w-]{10,2000}\.[\w-]{10,2000}", r"-----BEGIN [A-Z ]{0,30}PRIVATE KEY",
     r"\b[a-z][a-z0-9+]{2,20}://[^\s:/@]{1,80}:[^\s:/@]{3,120}@",
