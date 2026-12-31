@@ -7,7 +7,8 @@ h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.15;font-weight:650;letter-sp
 a{color:var(--link)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid #3b8be0;outline-offset:2px}[hidden]{display:none!important}
 .muted{color:var(--steel)}.small{font-size:14px}.stack>*+*{margin-top:14px}
-.btn{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:4px;padding:9px 16px;font-weight:600}
+.btn{background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:4px;padding:9px 16px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s ease,border-color .15s ease,transform .08s ease}
+.btn:active:not(:disabled){transform:translateY(1px)}
 .btn:hover{background:#1e4570}.btn.plain{background:#fff;color:var(--navy);border-color:#9fb0c0}.btn.plain:hover{background:var(--mist)}
 .btn.danger{background:#fff;color:var(--urgent);border-color:#d9a19e}.btn:disabled{opacity:.55;cursor:default}
 label{display:block;font-weight:600;margin-bottom:5px}.field+.field,.field+.row,.row+.field{margin-top:16px}
@@ -42,7 +43,12 @@ main{padding:30px 36px 60px;min-width:0}main.page{max-width:1080px}.head{display
 .list h1{font-size:26px}.tabs{display:flex;gap:18px;padding:0 24px;border-bottom:1px solid var(--rule)}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 0;color:var(--steel)}.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--navy);font-weight:650}
 .list h2{font-size:15px;padding:18px 24px 6px;display:flex;justify-content:space-between}
-.item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:12px 24px;color:inherit;text-decoration:none}
+.item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:12px 24px;color:inherit;text-decoration:none;transition:background-color .12s ease,box-shadow .12s ease}
+.filters{padding:12px 24px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:8px}.search{padding:7px 10px;font-size:14px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pill{background:#fff;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--steel);transition:background-color .12s ease,color .12s ease,border-color .12s ease}
+.pill:hover{border-color:var(--navy);color:var(--ink)}.pill[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.audit-bar{margin-bottom:16px;max-width:360px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ignore);margin-right:7px;vertical-align:middle}
 .item:hover{background:var(--mist)}.item[aria-current]{background:var(--mist);box-shadow:inset 5px 0 0 var(--navy)}.item b{display:block;font-weight:620}
 .quiet{margin:20px 24px 0;padding:14px 16px;background:var(--mist)}
 .pane{overflow:auto;height:100vh;padding:30px 38px 60px}.pane>div{max-width:900px}
@@ -76,4 +82,4 @@ nav .brand{padding:0 10px 0 4px}nav a{white-space:nowrap}nav .me{margin:0;border
 .queue,.list,.pane{height:auto}.pane{padding:26px 24px 50px}main{padding:26px 20px 50px}}
 @media(max-width:760px){.queue{grid-template-columns:minmax(0,1fr)}.list{border:0}.queue.open .list,.queue:not(.open) .pane{display:none}.back{display:inline-block;margin-bottom:18px}
 .boundary,.evidence,.signin{grid-template-columns:minmax(0,1fr)}.signin aside{order:-1;padding:28px 24px;gap:16px}.signin aside p{text-wrap:balance;font-size:26px;max-width:none}.verdict{font-size:42px}.cols{gap:32px}}
-@media(prefers-reduced-motion:no-preference){.boundary{animation:open .35s ease-out}@keyframes open{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0)}}}
+@media(prefers-reduced-motion:no-preference){.boundary{animation:open .35s ease-out}@keyframes open{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0)}}.pane>div,dialog[open]{animation:rise .18s ease-out}@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.live-dot{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.82)}}}
