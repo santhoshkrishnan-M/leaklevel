@@ -131,7 +131,7 @@ def test_every_route_is_protected(server):
             if (m, r.path) not in PUBLIC:
                 checked += 1
                 assert server.request(m, r.path.replace("{event_id}", "0" * 32).replace("{user_id}", "1").replace("{key_id}", "1"), json={}).status_code == 401, r.path
-    assert checked == 32          # update this when you add a route
+    assert checked == 33          # update this when you add a route
     assert server.post("/api/v1/events", json={}, headers={"Authorization": "Bearer llk_wrong"}).status_code == 401
 
 
@@ -359,3 +359,7 @@ def test_export_csv(login):
     assert len(lines) == 2 and lines[0].startswith("id,received_utc,source,team,tool,account,rating,labels,resolution,resolved_by")
     assert e["id"] in lines[1] and "AKIAIOSFODNN7EXAMPLE" not in r.text
     assert _csv_cell("=CMD()") == "'=CMD()" and _csv_cell("Sales") == "Sales"
+    assert c.get("/api/audit/export").status_code == 403
+    ar = login("admin").get("/api/audit/export")
+    assert ar.status_code == 200 and ar.headers["content-type"].startswith("text/csv")
+    assert ar.text.splitlines()[0] == "id,time_utc,actor,action,target,ip" and "signed_in" in ar.text

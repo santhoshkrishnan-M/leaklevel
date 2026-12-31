@@ -2,7 +2,7 @@
 const app = document.getElementById("app"), toastBox = document.getElementById("toast");
 const RATINGS = ["Urgent", "Needs review", "Coach"], FIXES = ["Key replaced", "Team coached", "Tool approved", "Data removed", "Not a risk"];
 const TRAIN = { yes: "Used for training", unless_opted_out: "Used for training unless the user opts out", no: "Not used for training by default", unknown: "Not clear" };
-let me = null, timer = null, tab = "open", drawn = "", toastTimer;
+let me = null, timer = null, tab = "open", drawn = "", toastTimer, qSearch = "", qRating = "all";
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -90,18 +90,23 @@ async function queue(root, id) {
   add(root, el("div", { class: "queue" + (id ? " open" : "") }, left, right));
   let last = "";
   async function refresh(background) {
-    const d = await api("GET", "/events", null, background), key = JSON.stringify(d) + tab;
+    const d = await api("GET", "/events", null, background), key = JSON.stringify(d) + tab + qSearch + qRating;
     if (key === last) return; last = key;
-    const open = d.events.filter(e => !e.resolution), shown = tab === "open" ? open : d.events.filter(e => e.resolution), urgent = open.filter(e => e.rating === "Urgent").length;
-    const y = left.scrollTop;
+    const open = d.events.filter(e => !e.resolution), base = tab === "open" ? open : d.events.filter(e => e.resolution), urgent = open.filter(e => e.rating === "Urgent").length;
+    const term = qSearch.trim().toLowerCase();
+    const shown = base.filter(e => (qRating === "all" || e.rating === qRating) && (!term || `${e.team} ${e.tool} ${e.account} ${list(e.labels)}`.toLowerCase().includes(term)));
+    const y = left.scrollTop, hadFocus = document.activeElement?.id === "q-search";
+    const search = el("input", { id: "q-search", class: "search", type: "search", placeholder: "Filter by team, tool, or data...", value: qSearch, "aria-label": "Filter events", oninput: ev => { qSearch = ev.target.value; refresh(); } });
     fill(left, el("header", {}, el("h1", {}, urgent ? `${urgent} urgent ${urgent === 1 ? "event" : "events"}` : "Nothing urgent"),
-      el("p", { class: "muted" }, d.waiting ? `Rating ${d.waiting} more now` : `${open.length} open in total`), d.unapproved ? el("p", {}, el("a", { href: "#/tools" }, `${d.unapproved} unapproved AI ${d.unapproved === 1 ? "account" : "accounts"} in use`)) : null, (can("analyst") || d.events.length) ? el("div", { class: "bar" }, can("analyst") && el("button", { class: "btn plain", onclick: addEvent }, "Add an event"),
-        can("analyst") && el("button", { class: "btn plain", disabled: d.simulation.running, onclick: act(async () => { await api("POST", "/simulation"); toast("New made-up events will arrive over the next minute"); await refresh(); }) }, d.simulation.running ? "Simulating" : "Simulate activity"),
+      el("p", { class: "muted" }, d.waiting ? [el("span", { class: "live-dot", "aria-hidden": true }), `Rating ${d.waiting} more now`] : `${open.length} open in total`), d.unapproved ? el("p", {}, el("a", { href: "#/tools" }, `${d.unapproved} unapproved AI ${d.unapproved === 1 ? "account" : "accounts"} in use`)) : null, (can("analyst") || d.events.length) ? el("div", { class: "bar" }, can("analyst") && el("button", { class: "btn plain", onclick: addEvent }, "Add an event"),
+        can("analyst") && el("button", { class: "btn plain", disabled: d.simulation.running, onclick: act(async () => { await api("POST", "/simulation"); toast("New made-up events will arrive over the next minute"); await refresh(); }) }, d.simulation.running ? [el("span", { class: "live-dot", "aria-hidden": true }), "Simulating"] : "Simulate activity"),
         d.events.length ? el("a", { class: "btn plain", href: "/api/events/export", download: "leaklevel-events.csv" }, "Export CSV") : null) : null, d.simulation.problem && el("p", { class: "error small" }, d.simulation.problem)),
       el("div", { class: "tabs" }, [["open", "Open"], ["resolved", "Resolved"]].map(([k, t]) => el("button", { "aria-pressed": String(tab === k), onclick: act(async () => { tab = k; await refresh(); }) }, t))),
-      RATINGS.map(r => { const g = shown.filter(e => e.rating === r); return g.length ? [el("h2", { class: cls(r) }, r, el("span", {}, String(g.length))), g.map(e => el("a", { class: "item", href: "#/queue/" + e.id, "aria-current": e.id === id && "true" }, el("b", {}, list(e.labels)), el("span", { class: "small muted" }, `${e.team} used ${e.tool}, ${e.account} account`)))] : null; }),
-      !shown.length && el("p", { class: "quiet" }, tab === "open" ? (d.no_action || d.events.length || d.waiting ? "No open events." : "No events yet. Connect the browser extension or an API key under Access, or simulate activity.") : "No resolved events yet."),
+      el("div", { class: "filters" }, search, el("div", { class: "pills", role: "group", "aria-label": "Filter by rating" }, [["all", "All"], ...RATINGS.map(r => [r, r])].map(([k, t]) => el("button", { class: "pill", "aria-pressed": String(qRating === k), onclick: () => { qRating = k; refresh(); } }, t)))),
+      RATINGS.map(r => { const g = shown.filter(e => e.rating === r); return g.length ? [el("h2", { class: cls(r) }, r, el("span", {}, String(g.length))), g.map(e => el("a", { class: "item", href: "#/queue/" + e.id, "aria-current": e.id === id && "true" }, el("div", { class: "item-top" }, el("b", {}, list(e.labels)), el("span", { class: "badge " + cls(e.rating) }, e.rating)), el("span", { class: "small muted" }, `${e.team} · ${e.tool} · ${e.account}`)))] : null; }),
+      !shown.length && el("p", { class: "quiet" }, (qSearch || qRating !== "all") ? "No matching events." : tab === "open" ? (d.no_action || d.events.length || d.waiting ? "No open events." : "No events yet. Connect the browser extension or an API key under Access, or simulate activity.") : "No resolved events yet."),
       d.no_action ? el("div", { class: "quiet" }, el("b", { class: "Ignore" }, `${d.no_action} ${d.no_action === 1 ? "event needs" : "events need"} no action`), el("p", { class: "small" }, "Only counted, to respect employees' privacy.")) : null);
+    if (hadFocus) { search.focus(); search.setSelectionRange(qSearch.length, qSearch.length); }
     left.scrollTop = y;
     if (!id && !right.childElementCount) add(right, el("div", {}, el("h2", {}, "Choose an event"), el("p", { class: "muted" }, "You'll see why it got its rating, who should act, and what left the company.")));
     if (id) await event(right, id, refresh, background);
@@ -180,10 +185,17 @@ async function tools(root) {
   timer = setInterval(() => refresh(true).catch(() => { }), 2000);
 }
 async function connections(root) {
-  const d = await api("GET", "/connections"), job = { Nebius: "Reads policy pages and weighs risk", Tavily: "Finds each tool's current policy" };
-  add(root, head("Connections", "Activity in the last 24 hours."), el("div", { class: "cols" }, d.services.map(s => el("section", { class: "service" }, el("h2", {}, s.service), el("p", { class: "muted" }, job[s.service]), el("dl", {}, [
-    ["Status", !s.connected ? "Not connected" : s.state === "paused" ? "Paused after errors" : s.last ? "Working" : "No successful calls yet"], ["Requests", s.calls], ["Successful", s.good], ["Blocked before sending", s.blocked], ["Average time", s.ms ? (s.ms / 1000).toFixed(1) + " s" : "None yet"], ["Last success", when(s.last)], ...(s.service === "Nebius" ? [["Tokens used", s.tokens.toLocaleString()], ["Model", d.model], ["Backup model", d.fallback || "None"]] : [])].map(([a, b]) => [el("dt", {}, a), el("dd", {}, String(b))]))))),
-    el("p", { class: "section muted" }, `Up to ${d.daily_limit} requests are allowed each day. Policies are looked up again after ${d.policy_hours} hours. Events are deleted after ${d.retention_days} days.`));
+  const holder = el("div"), job = { Nebius: "Reads policy pages and weighs risk", Tavily: "Finds each tool's current policy" };
+  let last = ""; root.append(holder);
+  async function refresh(background) {
+    const d = await api("GET", "/connections", null, background), key = JSON.stringify(d);
+    if (key === last) return; last = key;
+    fill(holder, head("Connections", "Activity in the last 24 hours. Updates automatically."), el("div", { class: "cols" }, d.services.map(s => el("section", { class: "service" }, el("h2", {}, s.service), el("p", { class: "muted" }, job[s.service]), el("dl", {}, [
+      ["Status", !s.connected ? "Not connected" : s.state === "paused" ? "Paused after errors" : s.last ? "Working" : "No successful calls yet"], ["Requests", s.calls], ["Successful", s.good], ["Blocked before sending", s.blocked], ["Average time", s.ms ? (s.ms / 1000).toFixed(1) + " s" : "None yet"], ["Last success", when(s.last)], ...(s.service === "Nebius" ? [["Tokens used", s.tokens.toLocaleString()], ["Model", d.model], ["Backup model", d.fallback || "None"]] : [])].map(([a, b]) => [el("dt", {}, a), el("dd", {}, String(b))]))))),
+      el("p", { class: "section muted" }, `Up to ${d.daily_limit} requests are allowed each day. Policies are looked up again after ${d.policy_hours} hours. Events are deleted after ${d.retention_days} days.`));
+  }
+  await refresh();
+  timer = setInterval(() => refresh(true).catch(() => { }), 5000);
 }
 async function rules(root) {
   const again = () => route(), [d, w, s] = await Promise.all([api("GET", "/tools"), api("GET", "/code-words"), api("GET", "/data-rules")]), site = el("input", { required: true, maxlength: 253, placeholder: "example.com" }), siteTool = el("input", { required: true, maxlength: 60 }), tool = el("input", { required: true, maxlength: 60 }), acc = pick(ACCOUNTS, "business"), word = el("input", { required: true, minlength: 4, maxlength: 60 });
@@ -212,12 +224,20 @@ async function access(root) {
     table(["Name", "Email", "Role", "Two-step sign-in", ""], us.map(u => { const mine = u.email === me.email, s = pick(ROLES, u.role, { "aria-label": "Role for " + u.name, disabled: mine }); s.addEventListener("change", edit(u, () => ({ role: s.value }))); return [el("b", {}, u.name), u.email, s, u.two_step ? "On" : "Off", mine ? "You" : el("button", { class: "btn " + (u.active ? "danger" : "plain"), onclick: edit(u, () => ({ active: !u.active })) }, u.active ? "Turn off access" : "Turn on access")]; })),
     el("section", { class: "section" }, el("h2", {}, "API keys"), el("p", { class: "muted" }, "Let your monitoring tools send events to LeakLevel. A key can only add events."),
       table(["Name", "Key", "Created", "Last used", ""], ks.map(k => [k.name, "Ends in " + k.hint, when(k.created), when(k.used), k.revoked ? "Revoked" : el("button", { class: "btn danger", onclick: act(async () => { await api("DELETE", "/keys/" + k.id); route(); }) }, "Revoke")])),
-      el("form", { class: "section", onsubmit: act(async () => { const r = await api("POST", "/keys", { name: kn.value }); const d = dialog("Copy this key now", el("p", {}, "It won't be shown again."), el("div", { class: "key" }, r.key), el("div", { class: "bar" }, el("button", { class: "btn", onclick: () => d.close() }, "Done"))); d.addEventListener("close", route); }) }, el("div", { class: "row" }, field("System name", kn), el("button", { class: "btn" }, "Create key")))));
+      el("form", { class: "section", onsubmit: act(async () => { const r = await api("POST", "/keys", { name: kn.value }); const d = dialog("Copy this key now", el("p", {}, "It won't be shown again."), el("div", { class: "key" }, r.key), el("div", { class: "bar" }, el("button", { class: "btn plain", type: "button", onclick: () => navigator.clipboard?.writeText(r.key).then(() => toast("Key copied")) }, "Copy key"), el("button", { class: "btn", onclick: () => d.close() }, "Done"))); d.addEventListener("close", route); }) }, el("div", { class: "row" }, field("System name", kn), el("button", { class: "btn" }, "Create key")))));
 }
 async function auditPage(root) {
   const d = await api("GET", "/audit"), say = a => (a[0].toUpperCase() + a.slice(1)).replaceAll("_", " ");
-  add(root, head("Audit trail", "The latest 300 entries. Each one is signed together with the entry before it."), d.damaged ? el("p", { class: "notice error", role: "alert" }, `Entry ${d.damaged} was changed or an entry before it was removed.`) : el("p", { class: "ok Ignore" }, "All signatures match."),
-    table(["Time", "Who", "Action", "Details", "Address"], d.entries.map(e => [when(e.time), e.actor, say(e.action), e.target, e.ip])));
+  let q = "";
+  const body = el("div"), search = el("input", { class: "search", type: "search", placeholder: "Filter by actor, action, or details...", "aria-label": "Filter audit entries", oninput: ev => { q = ev.target.value; render(); } });
+  function render() {
+    const term = q.trim().toLowerCase(), rows = d.entries.filter(e => !term || `${e.actor} ${say(e.action)} ${e.target} ${e.ip}`.toLowerCase().includes(term));
+    fill(body, rows.length ? table(["Time", "Who", "Action", "Details", "Address"], rows.map(e => [when(e.time), e.actor, say(e.action), e.target, e.ip])) : el("p", { class: "muted" }, "No matching audit entries."));
+  }
+  render();
+  add(root, head("Audit trail", "The latest 300 entries. Each one is signed together with the entry before it.", el("a", { class: "btn plain", href: "/api/audit/export", download: "leaklevel-audit.csv" }, "Export CSV")),
+    d.damaged ? el("p", { class: "notice error", role: "alert" }, `Entry ${d.damaged} was changed or an entry before it was removed.`) : el("p", { class: "ok Ignore" }, "All signatures match."),
+    el("div", { class: "audit-bar" }, search), body);
 }
 async function account(root) {
   const pw = (n, a) => el("input", { type: "password", required: true, autocomplete: a, maxlength: 128, minlength: n }), cur = pw(1, "current-password"), next = pw(14, "new-password"), check = pw(1, "current-password"), two = el("section", {}, el("h2", {}, "Two-step sign-in"));
