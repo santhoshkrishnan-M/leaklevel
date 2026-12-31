@@ -102,7 +102,8 @@ def test_errors_do_not_repeat_input(login):
 
 
 @pytest.mark.parametrize("text,want", [
-    ("password: hunter2222", "access_key"), ("postgres://app:s3cretpw@db/x", "access_key"), ("card 4111 1111 1111 1111", "payment_card"),
+    ("password: hunter2222", "access_key"), ("postgres://app:s3cretpw@db/x", "access_key"),
+    ("stripe sk_test_51ExampleKeyValue1234", "access_key"), ("card 4111 1111 1111 1111", "payment_card"),
     ("PAN ABCPE1234F", "government_id"), ("Q3 revenue was $4,200,000", "company_financials"), ("Call +91 98765 43210", "contact_details"),
     ("AKIA\u200bIOSFODNN7EXAMPLE", "access_key"), ("Write a performance review template", None), ("How do I reset my password?", None),
     ("The year 2026 has 365 days", None)])
@@ -157,6 +158,7 @@ def test_api_key_can_only_add_events(login, server):
     assert key not in str(db.rows("SELECT * FROM api_keys"))
     c.delete("/api/keys/" + str(c.get("/api/keys").json()[0]["id"]))
     assert server.post("/api/v1/events", json=body, headers=h).status_code == 401
+    assert c.delete("/api/keys/99999").status_code == 404
 
 
 # A02 Configuration
@@ -318,6 +320,8 @@ def test_unapproved_tools_are_listed_even_for_harmless_use(login):
     assert c.get("/api/events").json()["unapproved"] == 1
     c.post("/api/approved", json={"tool": "Claude", "account": "personal"})
     assert c.get("/api/events").json()["unapproved"] == 0
+    c.post("/api/approved/remove", json={"tool": "claude", "account": "personal"})
+    assert c.get("/api/events").json()["unapproved"] == 1
 
 
 def test_network_log_finds_known_and_unknown_ai(login):

@@ -319,8 +319,9 @@ def approve(b: ToolAccount, u: Admin, request: Request):
 
 @router.post("/approved/remove")
 def unapprove(b: ToolAccount, u: Admin, request: Request):
-    db.run("DELETE FROM approved WHERE tool=? AND account=?", b.tool, b.account)
-    audit.record(u["email"], "tool_approval_removed", f"{b.tool} ({b.account})", client_ip(request))
+    tool = policy.known(b.tool) or b.tool
+    db.run("DELETE FROM approved WHERE lower(tool)=lower(?) AND account=?", tool, b.account)
+    audit.record(u["email"], "tool_approval_removed", f"{tool} ({b.account})", client_ip(request))
     return {"ok": True}
 
 
@@ -366,9 +367,10 @@ def add_site(b: Site, u: Admin, request: Request):
 
 @router.post("/sites/remove")
 def remove_site(b: Site, u: Admin, request: Request):
-    db.run("DELETE FROM sites WHERE tool=? AND domain=?", b.tool, b.domain)
-    db.run("DELETE FROM policies WHERE lower(tool)=lower(?)", b.tool)
-    audit.record(u["email"], "official_site_removed", f"{b.tool}: {b.domain}", client_ip(request))
+    tool = policy.known(b.tool) or b.tool
+    db.run("DELETE FROM sites WHERE lower(tool)=lower(?) AND domain=?", tool, b.domain)
+    db.run("DELETE FROM policies WHERE lower(tool)=lower(?)", tool)
+    audit.record(u["email"], "official_site_removed", f"{tool}: {b.domain}", client_ip(request))
     return {"ok": True}
 
 
@@ -455,7 +457,8 @@ def add_key(b: KeyName, u: Admin, request: Request):
 
 @router.delete("/keys/{key_id}")
 def revoke_key(key_id: int, u: Admin, request: Request):
-    db.run("UPDATE api_keys SET revoked=1 WHERE id=?", key_id)
+    if db.run("UPDATE api_keys SET revoked=1 WHERE id=?", key_id) == 0:
+        raise HTTPException(404, "This key no longer exists.")
     audit.record(u["email"], "api_key_revoked", str(key_id), client_ip(request))
     return {"ok": True}
 
