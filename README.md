@@ -6,9 +6,11 @@ LeakLevel shows a security team which uses of AI tools need action, why, and who
 
 ## Demo Video
 
-<video src="https://github.com/santhoshkrishnan-M/leaklevel/raw/main/LeakLevel_Film.mp4" controls width="100%">
-  <a href="https://github.com/santhoshkrishnan-M/leaklevel/blob/main/LeakLevel_Film.mp4">▶ Watch LeakLevel_Film.mp4</a>
-</video>
+
+
+https://github.com/user-attachments/assets/7695867b-fe89-4a87-891a-6274194cfbc0
+
+
 
 Nothing is preloaded. Events arrive live, policies are looked up live, and tools and rules are managed in the app. Demos use only made-up text.
 
